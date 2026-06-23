@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>やさしいお天気（名古屋地方）</title>
+  
+  <!-- Google Fonts for beautiful typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-color: #f7f9f6;
+      --card-bg: #ffffff;
+      --text-main: #2e3e34;
+      --text-sub: #687e71;
+      --primary-green: #4caf50;
+      --primary-light: #e8f5e9;
+      --primary-dark: #2e7d32;
+      --accent-light-red: #ffebee;
+      --accent-red: #d32f2f;
+      --accent-light-blue: #e3f2fd;
+      --accent-blue: #1976d2;
+      --border-color: #e2ede5;
+      --shadow-color: rgba(46, 125, 50, 0.05);
+      --font-family: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      font-family: var(--font-family);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 480px;
+    }
+
+    .weather-card {
+      background-color: var(--card-bg);
+      border-radius: 28px;
+      padding: 32px 24px;
+      box-shadow: 0 16px 40px var(--shadow-color), 0 2px 8px rgba(0, 0, 0, 0.02);
+      border: 1px solid var(--border-color);
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+
+    .logo-container {
+      margin-bottom: 12px;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .app-logo {
+      display: block;
+      filter: drop-shadow(0 2px 4px rgba(76, 175, 80, 0.2));
+    }
+
+    .header h1 {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--primary-dark);
+      margin: 0 0 8px 0;
+    }
+
+    .header p {
+      font-size: 14px;
+      color: var(--text-sub);
+      margin: 0 0 28px 0;
+      line-height: 1.6;
+    }
+
+    .btn-container {
+      margin-bottom: 8px;
+    }
+
+    .btn-fetch {
+      background-color: var(--primary-green);
+      color: white;
+      border: none;
+      border-radius: 50px;
+      padding: 16px 44px;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(76, 175, 80, 0.25);
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      outline: none;
+      user-select: none;
+    }
+
+    .btn-fetch:hover {
+      background-color: var(--primary-dark);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(46, 125, 50, 0.35);
+    }
+
+    .btn-fetch:active {
+      transform: translateY(1px);
+      box-shadow: 0 3px 10px rgba(46, 125, 50, 0.2);
+    }
+
+    .btn-fetch:disabled {
+      background-color: #cbd5ce;
+      cursor: not-allowed;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .loader {
+      display: none;
+      margin: 32px 0;
+      color: var(--text-sub);
+    }
+
+    .loader-spinner {
+      width: 44px;
+      height: 44px;
+      border: 4px solid var(--primary-light);
+      border-top: 4px solid var(--primary-green);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 16px auto;
+    }
+
+    .loader-text {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--primary-dark);
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .result-area {
+      display: none;
+      margin-top: 32px;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: all 0.45s ease;
+      text-align: left;
+    }
+
+    .result-area.show {
+      display: block;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .date-badge {
+      background-color: var(--primary-light);
+      color: var(--primary-dark);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 16px;
+      border-radius: 20px;
+      display: inline-block;
+      margin-bottom: 16px;
+    }
+
+    .weather-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      background: linear-gradient(135deg, #ffffff 0%, var(--primary-light) 100%);
+      padding: 24px 20px;
+      border-radius: 20px;
+      border: 1px solid var(--border-color);
+    }
+
+    .weather-info {
+      flex: 1;
+      padding-right: 12px;
+    }
+
+    .weather-label {
+      font-size: 13px;
+      color: var(--text-sub);
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .weather-text {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.5;
+    }
+
+    .weather-icon-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: white;
+      border-radius: 50%;
+      width: 80px;
+      height: 80px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.04);
+      border: 1px solid var(--border-color);
+    }
+
+    /* SVG Icon Animations */
+    @keyframes pulse {
+      0% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 0.9; }
+    }
+
+    @keyframes spin-slow {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    @keyframes rain-fall {
+      0% { transform: translateY(-3px); opacity: 0.3; }
+      55% { opacity: 1; }
+      100% { transform: translateY(5px); opacity: 0.3; }
+    }
+
+    @keyframes float-slow {
+      0% { transform: translateX(0px); }
+      50% { transform: translateX(3px) translateY(-1px); }
+      100% { transform: translateX(0px); }
+    }
+
+    .weather-icon-svg {
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.03));
+      display: block;
+    }
+
+    .sun-body, .sun-rays, .sun-glow-circle {
+      transform-origin: 50px 50px;
+    }
+
+    .sun-body {
+      animation: pulse 3s ease-in-out infinite;
+    }
+
+    .sun-rays {
+      animation: spin-slow 24s linear infinite;
+    }
+
+    .cloud-body {
+      animation: float-slow 5s ease-in-out infinite;
+    }
+
+    .rain-drop {
+      animation: rain-fall 1.3s ease-in-out infinite;
+    }
+
+    .rain-drop-1 { animation-delay: 0s; }
+    .rain-drop-2 { animation-delay: 0.4s; }
+    .rain-drop-3 { animation-delay: 0.8s; }
+
+    .snowflake {
+      animation: rain-fall 2.2s linear infinite;
+    }
+    .snowflake-1 { animation-delay: 0s; }
+    .snowflake-2 { animation-delay: 0.7s; }
+    .snowflake-3 { animation-delay: 1.4s; }
+
+    .details-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .detail-card {
+      background-color: white;
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.01);
+    }
+
+    .detail-card h3 {
+      font-size: 13px;
+      color: var(--text-sub);
+      margin-top: 0;
+      margin-bottom: 10px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .temp-values {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .temp-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+    }
+
+    .temp-row.max {
+      color: var(--accent-red);
+      font-weight: 700;
+    }
+
+    .temp-row.min {
+      color: var(--accent-blue);
+      font-weight: 700;
+    }
+
+    .advice-card {
+      background-color: #fcfdfe;
+      border: 1px dashed var(--primary-green);
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      margin-bottom: 8px;
+    }
+
+    .advice-icon {
+      font-size: 24px;
+      line-height: 1;
+      user-select: none;
+    }
+
+    .advice-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary-dark);
+      margin-bottom: 4px;
+    }
+
+    .advice-content {
+      font-size: 13px;
+      color: var(--text-main);
+      line-height: 1.6;
+    }
+
+    .error-area {
+      display: none;
+      background-color: var(--accent-light-red);
+      border: 1px solid rgba(211, 47, 47, 0.15);
+      color: var(--accent-red);
+      border-radius: 18px;
+      padding: 18px;
+      font-size: 13px;
+      line-height: 1.6;
+      margin-top: 28px;
+      text-align: left;
+    }
+
+    .error-title {
+      font-weight: 700;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .footer {
+      margin-top: 24px;
+      font-size: 11px;
+      color: var(--text-sub);
+      line-height: 1.5;
+    }
+
+    .footer a {
+      color: var(--primary-dark);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .footer a:hover {
+      text-decoration: underline;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 420px) {
+      .details-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      
+      .weather-card {
+        padding: 24px 16px;
+      }
+      
+      .weather-main {
+        padding: 18px 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <div class="weather-card">
+      
+      <!-- App Header -->
+      <div class="logo-container">
+        <!-- Cute leaf / sprout SVG logo -->
+        <svg class="app-logo" viewBox="0 0 100 100" width="48" height="48">
+          <path d="M50 85 C50 58, 44 38, 22 28 C42 33, 49 48, 49 58 C49 48, 56 33, 76 28 C56 38, 50 58, 50 85 Z" fill="#4caf50" />
+          <path d="M50 85 L50 90" stroke="#2e7d32" stroke-width="3" stroke-linecap="round" />
+          <circle cx="22" cy="28" r="3" fill="#81c784" />
+          <circle cx="76" cy="28" r="3" fill="#81c784" />
+        </svg>
+      </div>
+      
+      <div class="header">
+        <h1>やさしいお天気</h1>
+        <p>名古屋地方の今日の天気予報<br>ボタンを押すだけで簡単に見られます</p>
+      </div>
+
+      <!-- Fetch Trigger Button -->
+      <div class="btn-container">
+        <button id="btn-fetch" class="btn-fetch">
+          <span>本日の天気</span>
+        </button>
+      </div>
+
+      <!-- Loading State Indicator -->
+      <div id="loader" class="loader">
+        <div class="loader-spinner"></div>
+        <div class="loader-text">Yahoo!天気から名古屋の空を検索中...</div>
+      </div>
+
+      <!-- Gentle Error Display -->
+      <div id="error-area" class="error-area">
+        <div class="error-title">⚠️ お天気が読み込めませんでした</div>
+        <div>電波の良いところで時間をおいて、もう一度「本日の天気」ボタンを押してみてください。</div>
+      </div>
+
+      <!-- Dynamic Weather Results Area -->
+      <div id="result-area" class="result-area">
+        
+        <div id="result-date" class="date-badge">本日</div>
+
+        <!-- Weather Main Summary -->
+        <div class="weather-main">
+          <div class="weather-info">
+            <span class="weather-label">天気の様子</span>
+            <div id="result-weather-text" class="weather-text">天気予報</div>
+          </div>
+          <div class="weather-icon-container" id="result-icon-container">
+            <!-- SVG Icon loaded dynamically -->
+          </div>
+        </div>
+
+        <!-- Details Grid: Temperature & Precipitation -->
+        <div class="details-grid">
+          
+          <!-- Temperature Card -->
+          <div class="detail-card">
+            <h3>🌡️ 気温の予想</h3>
+            <div id="result-temp-container">
+              <!-- Loaded dynamically -->
+            </div>
+          </div>
+
+          <!-- Precipitation Probability Card -->
+          <div class="detail-card">
+            <h3>☔ 降水確率</h3>
+            <div id="result-pop-container">
+              <!-- Loaded dynamically -->
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Caring Advice Card -->
+        <div class="advice-card">
+          <div id="advice-icon" class="advice-icon">💡</div>
+          <div>
+            <div class="advice-title">今日のアドバイス</div>
+            <div id="advice-content" class="advice-content">お出かけの前に最新の情報を確認しましょう。</div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Footer / Credits -->
+      <div class="footer">
+        データ出典：<a href="https://weather.yahoo.co.jp/weather/jp/23/" target="_blank" rel="noopener noreferrer">Yahoo!天気・災害（愛知県）</a><br>
+        <span style="font-size:10px; color:#9cb1a4;">みどりのやさしいお天気アプリ</span>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // Elements Selection
+    const btn = document.getElementById('btn-fetch');
+    const loader = document.getElementById('loader');
+    const resultArea = document.getElementById('result-area');
+    const errorArea = document.getElementById('error-area');
+
+    // Helper: Map weather text to animated icon type
+    function getIconType(weatherText) {
+      if (weatherText.includes('雷')) return 'thunderstorm';
+      if (weatherText.includes('雨')) return 'rainy';
+      if (weatherText.includes('雪') || weatherText.includes('みぞれ')) return 'snowy';
+      if (weatherText === '晴れ' || weatherText === '快晴' || weatherText === '晴') return 'sunny';
+      if (weatherText.includes('晴')) return 'cloudy-sun'; // e.g. "曇時々晴", "晴のち曇"
+      return 'cloudy'; // Fallback
+    }
+
+    // Helper: Generate dynamic animated weather SVG based on Icon Type
+    function getWeatherIconSvg(iconType) {
+      if (iconType === 'sunny') {
+        return `
+          <svg class="weather-icon-svg" viewBox="0 0 100 100" width="60" height="60">
+            <defs>
+              <radialGradient id="sun-glow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#fffde7" stop-opacity="1" />
+                <stop offset="60%" stop-color="#ffb300" stop-opacity="0.8" />
+                <stop offset="100%" stop-color="#ffb300" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+            <circle class="sun-glow-circle" cx="50" cy="50" r="32" fill="url(#sun-glow)" opacity="0.6" />
+            <circle class="sun-body" cx="50" cy="50" r="18" fill="#ffb300" stroke="#f57c00" stroke-width="2.5" />
+            <g class="sun-rays" stroke="#f57c00" stroke-width="3" stroke-linecap="round">
+              <line x1="50" y1="14" x2="50" y2="22" />
+              <line x1="50" y1="78" x2="50" y2="86" />
+              <line x1="14" y1="50" x2="22" y2="50" />
+              <line x1="78" y1="50" x2="86" y2="50" />
+              <line x1="24" y1="24" x2="31" y2="31" />
+              <line x1="69" y1="69" x2="76" y2="76" />
+              <line x1="76" y1="24" x2="69" y2="31" />
+              <line x1="31" y1="69" x2="24" y2="76" />
+            </g>
+          </svg>
+        `;
+      } else if (iconType === 'cloudy-sun') {
+        return `
+          <svg class="weather-icon-svg" viewBox="0 0 100 100" width="60" height="60">
+            <g class="sun-body" style="transform-origin: 62px 38px;">
+              <circle cx="62" cy="38" r="11" fill="#ffb300" stroke="#f57c00" stroke-width="2" />
+            </g>
+            <g class="cloud-body" fill="#f0f4f1" stroke="#90a4ae" stroke-width="2.5" stroke-linejoin="round">
+              <path d="M 28 62 L 62 62 A 13 13 0 0 0 62 36 A 8 8 0 0 0 49 28 A 13 13 0 0 0 26 40 A 10 10 0 0 0 28 62 Z" />
+            </g>
+          </svg>
+        `;
+      } else if (iconType === 'cloudy') {
+        return `
+          <svg class="weather-icon-svg" viewBox="0 0 100 100" width="60" height="60">
+            <g class="cloud-body" fill="#f0f4f1" stroke="#90a4ae" stroke-width="2.5" stroke-linejoin="round">
+              <path d="M 32 62 L 68 62 A 14 14 0 0 0 68 34 A 9 9 0 0 0 54 26 A 14 14 0 0 0 30 38 A 11 11 0 0 0 32 62 Z" />
+            </g>
+          </svg>
+        `;
+      } else if (iconType === 'rainy') {
+        return `
+          <svg class="weather-icon-svg" viewBox="0 0 100 100" width="60" height="60">
+            <g class="cloud-body" fill="#e1ebe4" stroke="#78909c" stroke-width="2.5" stroke-linejoin="round">
+              <path d="M 32 58 L 68 58 A 14 14 0 0 0 68 30 A 9 9 0 0 0 54 22 A 14 14 0 0 0 30 34 A 11 11 0 0 0 32 58 Z" />
+            </g>
+            <g stroke="#1976d2" stroke-width="3" stroke-linecap="round">
+              <line class="rain-drop rain-drop-1" x1="38" y1="66" x2="34" y2="74" />
+              <line class="rain-drop rain-drop-2" x1="50" y1="66" x2="46" y2="74" />
+              <line class="rain-drop rain-drop-3" x1="62" y1="66" x2="58" y2="74" />
+            </g>
+          </svg>
+        `;
+      } else if (iconType === 'snowy') {
+        return `
+          <svg class="weather-icon-svg" viewBox="0 0 100 100" width="60" height="60">
+            <g class="cloud-body" fill="#fafdfb" stroke="#b0bec5" stroke-width="2.5" stroke-linejoin="round">
+              <path d="M 32 58 L 68 58 A 14 14 0 0 0 68 30 A 9 9 0 0 0 54 22 A 14 14 0 0 0 30 34 A 11 11 0 0 0 32 58 Z" />
+            </g>
+            <g stroke="#00bcd4" stroke-width="2" stroke-linecap="round">
+              <g class="snowflake snowflake-1">
+                <line x1="38" y1="65" x2="38" y2="71" />
+                <line x1="35" y1="68" x2="41" y2="68" />
+              </g>
+              <g class="snowflake snowflake-2">
+                <line x1="50" y1="67" x2="50" y2="73" />
+                <line x1="47" y1="70" x2="53" y2="70" />
+              </g>
+              <g class="snowflake snowflake-3">
+                <line x1="62" y1="65" x2="62" y2="71" />
+                <line x1="59" y1="68" x2="65" y2="68" />
+              </g>
+            </g>
+          </svg>
+        `;
+      } else if (iconType === 'thunderstorm') {
+        return `
+          <svg class="weather-icon-svg" viewBox="0 0 100 100" width="60" height="60">
+            <g class="cloud-body" fill="#cfd8dc" stroke="#90a4ae" stroke-width="2.5" stroke-linejoin="round">
+              <path d="M 32 58 L 68 58 A 14 14 0 0 0 68 30 A 9 9 0 0 0 54 22 A 14 14 0 0 0 30 34 A 11 11 0 0 0 32 58 Z" />
+            </g>
+            <polygon points="48,60 56,60 50,72 56,72 44,86 48,74 42,74" fill="#ffd54f" stroke="#ffb300" stroke-width="1.5" stroke-linejoin="round" />
+          </svg>
+        `;
+      } else {
+        // Fallback: Cloudy
+        return getWeatherIconSvg('cloudy');
+      }
+    }
+
+    // Helper: Format today's date in friendly Japanese representation
+    function getFormattedToday() {
+      const d = new Date();
+      const month = d.getMonth() + 1;
+      const date = d.getDate();
+      const dayIndex = d.getDay();
+      const days = ["日", "月", "火", "水", "木", "金", "土"];
+      
+      return `本日 ${month}月${date}日 (${days[dayIndex]})`;
+    }
+
+    // Fetch weather data when button clicked
+    btn.addEventListener('click', async () => {
+      // Clean UI and transition states
+      btn.disabled = true;
+      loader.style.display = 'block';
+      resultArea.classList.remove('show');
+      errorArea.style.display = 'none';
+      
+      try {
+        const yahooUrl = 'https://weather.yahoo.co.jp/weather/jp/23/';
+        // Use a CORS proxy that allows raw text retrieval
+        const proxyUrl = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(yahooUrl);
+        
+        const res = await fetch(proxyUrl);
+        if (!res.ok) throw new Error('API fetch error');
+        const html = await res.text();
+        
+        // Parse the HTML document
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, 'text/html');
+        
+        // Locate Nagoya weather data node (.point.pt5110 or name matching "名古屋")
+        let nagoyaNode = doc.querySelector('.point.pt5110');
+        if (!nagoyaNode) {
+          const points = doc.querySelectorAll('.point');
+          for (const pt of points) {
+            const nameEl = pt.querySelector('.name');
+            if (nameEl && nameEl.textContent.trim() === '名古屋') {
+              nagoyaNode = pt;
+              break;
+            }
+          }
+        }
+        
+        if (!nagoyaNode) throw new Error('名古屋のデータが見つかりませんでした');
+        
+        // Extract weather fields
+        const imgEl = nagoyaNode.querySelector('.icon img');
+        const weatherText = imgEl ? imgEl.getAttribute('alt').trim() : '不明';
+        
+        const highEl = nagoyaNode.querySelector('.temp .high');
+        const lowEl = nagoyaNode.querySelector('.temp .low');
+        const highTemp = highEl ? highEl.textContent.trim() : '--';
+        const lowTemp = lowEl ? lowEl.textContent.trim() : '--';
+        
+        const precipEl = nagoyaNode.querySelector('.precip');
+        const precip = precipEl ? precipEl.textContent.trim() : '--%';
+
+        // Generate custom icons and advice
+        const iconType = getIconType(weatherText);
+        
+        const tempHTML = `
+          <div class="temp-values">
+            <div class="temp-row max"><span>予想最高</span><span>${highTemp}℃</span></div>
+            <div class="temp-row min"><span>予想最低</span><span>${lowTemp}℃</span></div>
+          </div>
+        `;
+        
+        const popHTML = `
+          <div style="font-size: 28px; font-weight: 700; color: var(--primary-dark); text-align: center; margin-top: 10px;">
+            ${precip}
+          </div>
+        `;
+
+        // -------------------------
+        // Custom Friendly Advice Generator
+        // -------------------------
+        let adviceText = "お出かけの前に最新の情報を確認しましょう。";
+        let adviceIcon = "💡";
+        
+        const isRainy = iconType === 'rainy' || iconType === 'thunderstorm';
+        const highVal = parseInt(highTemp);
+        const lowVal = parseInt(lowTemp);
+        
+        if (isRainy) {
+          adviceIcon = "☔";
+          adviceText = `今日は「${weatherText}」の予報です。お出かけの際は、傘を忘れずにお持ちください。足元が滑りやすくなりますので、十分お気をつけくださいね。`;
+        } else if (!isNaN(highVal) && highVal >= 30) {
+          adviceIcon = "🥤";
+          adviceText = `最高気温が${highTemp}度まで上がり、かなり暑くなりそうです！こまめに水分補給を行い、冷房を上手に使って、熱中症に注意してくださいね。`;
+        } else if (!isNaN(highVal) && highVal >= 25) {
+          adviceIcon = "👕";
+          adviceText = `少し汗ばむ暑さになりそうです。風通しの良い服や、脱ぎ着しやすい上着でお出かけするのがおすすめです。`;
+        } else if (!isNaN(lowVal) && lowVal <= 10) {
+          adviceIcon = "🧣";
+          adviceText = `最低気温が${lowTemp}度まで下がり、冷え込みが厳しくなります。暖かいコートやマフラーなどでしっかり防寒をしてお出かけください。`;
+        } else if (!isNaN(lowVal) && lowVal <= 15) {
+          adviceIcon = "🧥";
+          adviceText = `朝晩は少し肌寒くなりそうです。薄手の上着やカーディガンなどを持ち歩くと安心です。`;
+        } else if (iconType === 'sunny') {
+          adviceIcon = "✨";
+          adviceText = "気持ちよく晴れそうです！お洗濯やお出かけに絶好の穏やかな一日になるでしょう。紫外線対策もお忘れなく。";
+        } else if (iconType === 'cloudy-sun' || iconType === 'cloudy') {
+          adviceIcon = "☁️";
+          adviceText = "曇りがちで少しすっきりしないお天気です。日差しが少なくても紫外線は届いているので、気になる方は紫外線対策を。";
+        }
+
+        // -------------------------
+        // Render UI Elements
+        // -------------------------
+        document.getElementById('result-date').textContent = getFormattedToday();
+        document.getElementById('result-weather-text').textContent = weatherText;
+        document.getElementById('result-icon-container').innerHTML = getWeatherIconSvg(iconType);
+        document.getElementById('result-temp-container').innerHTML = tempHTML;
+        document.getElementById('result-pop-container').innerHTML = popHTML;
+        
+        document.getElementById('advice-icon').textContent = adviceIcon;
+        document.getElementById('advice-content').textContent = adviceText;
+
+        // Display results with a smooth fade-in slide transition
+        resultArea.style.display = 'block';
+        setTimeout(() => {
+          resultArea.classList.add('show');
+        }, 50);
+
+      } catch (err) {
+        console.error(err);
+        errorArea.style.display = 'block';
+      } finally {
+        loader.style.display = 'none';
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
